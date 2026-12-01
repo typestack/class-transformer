@@ -524,9 +524,7 @@ export class TransformOperationExecutor {
     }
 
     // make sure we have unique keys
-    keys = keys.filter((key, index, self) => {
-      return self.indexOf(key) === index;
-    });
+    keys = Array.from(new Set(keys));
 
     return keys;
   }
