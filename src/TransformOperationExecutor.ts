@@ -69,9 +69,7 @@ export class TransformOperationExecutor {
               realTargetType = subValue.constructor;
             }
             if (this.transformationType === TransformationType.CLASS_TO_PLAIN) {
-              subValue[targetType.options.discriminator.property] = targetType.options.discriminator.subTypes.find(
-                subType => subType.value === subValue.constructor
-              ).name;
+              this.setDiscriminatorValue(subValue, targetType.options);
             }
           } else {
             realTargetType = targetType;
@@ -245,9 +243,7 @@ export class TransformOperationExecutor {
                 }
                 if (this.transformationType === TransformationType.CLASS_TO_PLAIN) {
                   if (subValue) {
-                    subValue[metadata.options.discriminator.property] = metadata.options.discriminator.subTypes.find(
-                      subType => subType.value === subValue.constructor
-                    ).name;
+                    this.setDiscriminatorValue(subValue, metadata.options);
                   }
                 }
               } else {
@@ -416,6 +412,20 @@ export class TransformOperationExecutor {
   }
 
   // preventing circular references
+  private setDiscriminatorValue(value: Record<string, any>, options: TypeOptions): void {
+    const { property, subTypes } = options.discriminator;
+    const constructor = value.constructor;
+
+    if (
+      options.keepDiscriminatorProperty &&
+      subTypes.some(subType => subType.value === constructor && subType.name === value[property])
+    ) {
+      return;
+    }
+
+    value[property] = subTypes.find(subType => subType.value === constructor).name;
+  }
+
   private isCircular(object: Record<string, any>): boolean {
     return this.recursionStack.has(object);
   }
