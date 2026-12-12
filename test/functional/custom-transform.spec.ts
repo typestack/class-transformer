@@ -435,6 +435,47 @@ describe('custom transformation decorator', () => {
     }).not.toThrow();
   });
 
+  it('should preserve matching discriminator aliases when converting to plain objects', () => {
+    defaultMetadataStorage.clear();
+
+    abstract class Shape {
+      kind: string;
+    }
+
+    class Round extends Shape {}
+    class Angular extends Shape {}
+
+    const shapeOptions = {
+      keepDiscriminatorProperty: true,
+      discriminator: {
+        property: 'kind',
+        subTypes: [
+          { name: 'circle', value: Round },
+          { name: 'ellipse', value: Round },
+          { name: 'square', value: Angular },
+          { name: 'triangle', value: Angular },
+        ],
+      },
+    };
+
+    class Drawing {
+      @Type(() => Shape, shapeOptions)
+      featured: Shape;
+
+      @Type(() => Shape, shapeOptions)
+      shapes: Shape[];
+    }
+
+    const input = { featured: { kind: 'ellipse' }, shapes: [{ kind: 'triangle' }, { kind: 'circle' }] };
+    const drawing = plainToInstance(Drawing, input);
+
+    expect(drawing.featured).toBeInstanceOf(Round);
+    expect(drawing.shapes[0]).toBeInstanceOf(Angular);
+    expect(instanceToPlain(drawing)).toEqual(input);
+    expect(drawing.featured.kind).toBe('ellipse');
+    expect(drawing.shapes[0].kind).toBe('triangle');
+  });
+
   it('should deserialize class Person into json with different possibilities for type of one property (polymorphism)', () => {
     defaultMetadataStorage.clear();
     expect(() => {
