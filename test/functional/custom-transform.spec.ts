@@ -537,6 +537,50 @@ describe('custom transformation decorator', () => {
   /**
    * test-case for issue #520
    */
+  it('should serialize each member of a Set using its discriminator', () => {
+    defaultMetadataStorage.clear();
+
+    abstract class Shape {}
+
+    class Circle extends Shape {
+      radius: number;
+    }
+
+    class Rectangle extends Shape {
+      width: number;
+    }
+
+    class Drawing {
+      @Type(() => Shape, {
+        discriminator: {
+          property: 'kind',
+          subTypes: [
+            { name: 'circle', value: Circle },
+            { name: 'rectangle', value: Rectangle },
+          ],
+        },
+      })
+      shapes: Set<Shape>;
+    }
+
+    const drawing = plainToInstance(Drawing, {
+      shapes: [
+        { kind: 'circle', radius: 3 },
+        { kind: 'rectangle', width: 5 },
+      ],
+    });
+
+    expect(drawing.shapes).toBeInstanceOf(Set);
+    expect(Array.from(drawing.shapes)[0]).toBeInstanceOf(Circle);
+    expect(Array.from(drawing.shapes)[1]).toBeInstanceOf(Rectangle);
+    expect(instanceToPlain(drawing)).toEqual({
+      shapes: [
+        { kind: 'circle', radius: 3 },
+        { kind: 'rectangle', width: 5 },
+      ],
+    });
+  });
+
   it('should deserialize undefined union type to undefined', () => {
     defaultMetadataStorage.clear();
     expect(() => {
