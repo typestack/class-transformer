@@ -34,7 +34,8 @@ export class TransformOperationExecutor {
     targetType: Function | TypeMetadata,
     arrayType: Function,
     isMap: boolean,
-    level: number = 0
+    level: number = 0,
+    mapValueOptions?: TypeOptions
   ): any {
     if (Array.isArray(value) || value instanceof Set) {
       const newValue =
@@ -172,7 +173,7 @@ export class TransformOperationExecutor {
         const valueKey = key;
         let newValueKey = key,
           propertyName = key;
-        if (!this.options.ignoreDecorators && targetType) {
+        if (!this.options.ignoreDecorators && targetType && !mapValueOptions) {
           if (this.transformationType === TransformationType.PLAIN_TO_CLASS) {
             const exposeMetadata = defaultMetadataStorage.findExposeMetadataByCustomName(targetType as Function, key);
             if (exposeMetadata) {
@@ -213,8 +214,21 @@ export class TransformOperationExecutor {
         // determine a type
         let type: any = undefined,
           isSubValueMap = subValue instanceof Map;
+        let subMapValueOptions: TypeOptions;
         if (targetType && isMap) {
           type = targetType;
+          if (mapValueOptions && subValue && typeof subValue === 'object') {
+            const { property, subTypes } = mapValueOptions.discriminator;
+            if (this.transformationType === TransformationType.PLAIN_TO_CLASS) {
+              const subType = subTypes.find(candidate => candidate.name === subValue[property]);
+              if (subType) type = subType.value;
+              if (!mapValueOptions.keepDiscriminatorProperty) delete subValue[property];
+            } else if (this.transformationType === TransformationType.CLASS_TO_CLASS) {
+              type = subValue.constructor;
+            } else {
+              subValue[property] = subTypes.find(candidate => candidate.value === subValue.constructor).name;
+            }
+          }
         } else if (targetType) {
           const metadata = defaultMetadataStorage.findTypeMetadata(targetType as Function, propertyName);
           if (metadata) {
@@ -226,7 +240,10 @@ export class TransformOperationExecutor {
               metadata.options.discriminator.property &&
               metadata.options.discriminator.subTypes
             ) {
-              if (!(value[valueKey] instanceof Array)) {
+              if (metadata.reflectedType === Map) {
+                type = newType;
+                subMapValueOptions = metadata.options;
+              } else if (!(value[valueKey] instanceof Array)) {
                 if (this.transformationType === TransformationType.PLAIN_TO_CLASS) {
                   type = metadata.options.discriminator.subTypes.find(subType => {
                     if (subValue && subValue instanceof Object && metadata.options.discriminator.property in subValue) {
@@ -324,13 +341,29 @@ export class TransformOperationExecutor {
             // If nothing change, it means no custom transformation was applied, so use the subValue.
             finalValue = value[transformKey] === finalValue ? subValue : finalValue;
             // Apply the default transformation
-            finalValue = this.transform(subSource, finalValue, type, arrayType, isSubValueMap, level + 1);
+            finalValue = this.transform(
+              subSource,
+              finalValue,
+              type,
+              arrayType,
+              isSubValueMap,
+              level + 1,
+              subMapValueOptions
+            );
           } else {
             if (subValue === undefined && this.options.exposeDefaultValues) {
               // Set default value if nothing provided
               finalValue = newValue[newValueKey];
             } else {
-              finalValue = this.transform(subSource, subValue, type, arrayType, isSubValueMap, level + 1);
+              finalValue = this.transform(
+                subSource,
+                subValue,
+                type,
+                arrayType,
+                isSubValueMap,
+                level + 1,
+                subMapValueOptions
+              );
               finalValue = this.applyCustomTransformations(
                 finalValue,
                 targetType as Function,

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { instanceToPlain, plainToInstance, Expose } from '../../src/index';
+import { instanceToInstance, instanceToPlain, plainToInstance, Expose } from '../../src/index';
 import { defaultMetadataStorage } from '../../src/storage';
 import { Type } from '../../src/decorators';
 
@@ -55,6 +55,56 @@ describe('es6 data types', () => {
         thirdWeapon: 'ak-47',
       },
     });
+  });
+
+  it.each([false, true])('applies discriminators to Map values (keepDiscriminatorProperty: %s)', keep => {
+    defaultMetadataStorage.clear();
+
+    class Shape {}
+
+    class Circle extends Shape {
+      radius: number;
+    }
+
+    class Rectangle extends Shape {
+      width: number;
+    }
+
+    class Drawing {
+      @Type(() => Shape, {
+        keepDiscriminatorProperty: keep,
+        discriminator: {
+          property: 'kind',
+          subTypes: [
+            { name: 'circle', value: Circle },
+            { name: 'rectangle', value: Rectangle },
+          ],
+        },
+      })
+      shapes: Map<string, Shape>;
+    }
+
+    const shapes = {
+      first: { kind: 'circle', radius: 2 },
+      second: { kind: 'rectangle', width: 3 },
+    };
+    const drawing = plainToInstance(Drawing, {
+      shapes: { first: { ...shapes.first }, second: { ...shapes.second } },
+    });
+
+    expect(drawing.shapes).toBeInstanceOf(Map);
+    expect(drawing.shapes.get('first')).toBeInstanceOf(Circle);
+    expect(drawing.shapes.get('second')).toBeInstanceOf(Rectangle);
+    if (keep) {
+      expect(drawing.shapes.get('first')).toHaveProperty('kind', 'circle');
+    } else {
+      expect(drawing.shapes.get('first')).not.toHaveProperty('kind');
+    }
+
+    const clone = instanceToInstance(drawing);
+    expect(clone.shapes.get('first')).toBeInstanceOf(Circle);
+    expect(clone.shapes.get('second')).toBeInstanceOf(Rectangle);
+    expect(instanceToPlain(drawing)).toEqual({ shapes });
   });
 
   it('using Set', () => {
