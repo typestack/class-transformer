@@ -164,6 +164,8 @@ export class TransformOperationExecutor {
         }
       }
 
+      // Map keys are not properties of the value's class.
+      const transformTarget = mapValueOptions ? undefined : (targetType as Function);
       // traverse over keys
       for (const key of keys) {
         if (key === '__proto__' || key === 'constructor') {
@@ -333,7 +335,7 @@ export class TransformOperationExecutor {
             // Apply custom transformation
             finalValue = this.applyCustomTransformations(
               finalValue,
-              targetType as Function,
+              transformTarget,
               transformKey,
               value,
               this.transformationType
@@ -366,7 +368,7 @@ export class TransformOperationExecutor {
               );
               finalValue = this.applyCustomTransformations(
                 finalValue,
-                targetType as Function,
+                transformTarget,
                 transformKey,
                 value,
                 this.transformationType
@@ -385,7 +387,7 @@ export class TransformOperationExecutor {
           let finalValue = subValue;
           finalValue = this.applyCustomTransformations(
             finalValue,
-            targetType as Function,
+            transformTarget,
             key,
             value,
             this.transformationType

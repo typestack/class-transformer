@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { instanceToInstance, instanceToPlain, plainToInstance, Expose } from '../../src/index';
 import { defaultMetadataStorage } from '../../src/storage';
-import { Type } from '../../src/decorators';
+import { Transform, Type } from '../../src/decorators';
 
 describe('es6 data types', () => {
   it('using Map', () => {
@@ -106,6 +106,43 @@ describe('es6 data types', () => {
     expect(clone.shapes.get('second')).toBeInstanceOf(Rectangle);
     expect(instanceToPlain(drawing)).toEqual({ shapes });
   });
+
+  it.each(['plainToInstance', 'instanceToInstance', 'instanceToPlain'])(
+    'does not apply a value property transform to a matching Map key during %s',
+    operation => {
+      defaultMetadataStorage.clear();
+
+      class Shape {
+        @Transform(({ value }) => value.trim())
+        label: string;
+      }
+
+      class Circle extends Shape {}
+
+      class Drawing {
+        @Type(() => Shape, {
+          discriminator: { property: 'kind', subTypes: [{ name: 'circle', value: Circle }] },
+        })
+        shapes: Map<string, Shape>;
+      }
+
+      if (operation === 'plainToInstance') {
+        const drawing = plainToInstance(Drawing, { shapes: { label: { kind: 'circle', label: ' round ' } } });
+        expect(drawing.shapes.get('label')).toBeInstanceOf(Circle);
+        expect(drawing.shapes.get('label').label).toBe('round');
+      } else {
+        const drawing = new Drawing();
+        drawing.shapes = new Map([['label', Object.assign(new Circle(), { label: ' round ' })]]);
+        if (operation === 'instanceToPlain') {
+          expect(instanceToPlain(drawing)).toEqual({ shapes: { label: { kind: 'circle', label: 'round' } } });
+        } else {
+          const clone = instanceToInstance(drawing);
+          expect(clone.shapes.get('label')).toBeInstanceOf(Circle);
+          expect(clone.shapes.get('label').label).toBe('round');
+        }
+      }
+    }
+  );
 
   it('using Set', () => {
     defaultMetadataStorage.clear();
