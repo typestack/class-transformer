@@ -77,6 +77,7 @@ describe('es6 data types', () => {
           property: 'kind',
           subTypes: [
             { name: 'circle', value: Circle },
+            { name: 'round', value: Circle },
             { name: 'rectangle', value: Rectangle },
           ],
         },
@@ -85,7 +86,7 @@ describe('es6 data types', () => {
     }
 
     const shapes = {
-      first: { kind: 'circle', radius: 2 },
+      first: { kind: 'round', radius: 2 },
       second: { kind: 'rectangle', width: 3 },
     };
     const drawing = plainToInstance(Drawing, {
@@ -96,7 +97,7 @@ describe('es6 data types', () => {
     expect(drawing.shapes.get('first')).toBeInstanceOf(Circle);
     expect(drawing.shapes.get('second')).toBeInstanceOf(Rectangle);
     if (keep) {
-      expect(drawing.shapes.get('first')).toHaveProperty('kind', 'circle');
+      expect(drawing.shapes.get('first')).toHaveProperty('kind', 'round');
     } else {
       expect(drawing.shapes.get('first')).not.toHaveProperty('kind');
     }
@@ -104,7 +105,14 @@ describe('es6 data types', () => {
     const clone = instanceToInstance(drawing);
     expect(clone.shapes.get('first')).toBeInstanceOf(Circle);
     expect(clone.shapes.get('second')).toBeInstanceOf(Rectangle);
-    expect(instanceToPlain(drawing)).toEqual({ shapes });
+    expect(instanceToPlain(drawing)).toEqual({
+      shapes: { ...shapes, first: { ...shapes.first, kind: keep ? 'round' : 'circle' } },
+    });
+    if (keep) {
+      expect(drawing.shapes.get('first')).toHaveProperty('kind', 'round');
+      Object.assign(drawing.shapes.get('first'), { kind: 'rectangle' });
+      expect(instanceToPlain(drawing).shapes.first.kind).toBe('circle');
+    }
   });
 
   it.each(['plainToInstance', 'instanceToInstance', 'instanceToPlain'])(

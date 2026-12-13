@@ -228,7 +228,11 @@ export class TransformOperationExecutor {
             } else if (this.transformationType === TransformationType.CLASS_TO_CLASS) {
               type = subValue.constructor;
             } else {
-              subValue[property] = subTypes.find(candidate => candidate.value === subValue.constructor).name;
+              const constructor = subValue.constructor;
+              const preserved =
+                mapValueOptions.keepDiscriminatorProperty &&
+                subTypes.some(candidate => candidate.value === constructor && candidate.name === subValue[property]);
+              if (!preserved) subValue[property] = subTypes.find(candidate => candidate.value === constructor).name;
             }
           }
         } else if (targetType) {
