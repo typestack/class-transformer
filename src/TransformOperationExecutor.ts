@@ -37,9 +37,16 @@ export class TransformOperationExecutor {
     level: number = 0
   ): any {
     if (Array.isArray(value) || value instanceof Set) {
+      const cloneDiscriminatedSet =
+        value instanceof Set &&
+        this.transformationType === TransformationType.CLASS_TO_CLASS &&
+        typeof targetType !== 'function' &&
+        !!targetType?.options?.discriminator;
       const newValue =
         arrayType && this.transformationType === TransformationType.PLAIN_TO_CLASS
           ? instantiateArrayType(arrayType)
+          : cloneDiscriminatedSet
+          ? new Set()
           : [];
       (value as any[]).forEach((subValue, index) => {
         const subSource = source ? source[index] : undefined;

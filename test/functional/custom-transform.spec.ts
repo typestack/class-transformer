@@ -537,7 +537,7 @@ describe('custom transformation decorator', () => {
   /**
    * test-case for issue #520
    */
-  it('should serialize each member of a Set using its discriminator', () => {
+  it('round-trips and clones a Set of discriminated values', () => {
     defaultMetadataStorage.clear();
 
     abstract class Shape {}
@@ -573,6 +573,21 @@ describe('custom transformation decorator', () => {
     expect(drawing.shapes).toBeInstanceOf(Set);
     expect(Array.from(drawing.shapes)[0]).toBeInstanceOf(Circle);
     expect(Array.from(drawing.shapes)[1]).toBeInstanceOf(Rectangle);
+
+    const clone = instanceToInstance(drawing);
+    expect(clone.shapes).toBeInstanceOf(Set);
+    expect(clone.shapes).not.toBe(drawing.shapes);
+    const [clonedCircle, clonedRectangle] = Array.from(clone.shapes);
+    expect(clonedCircle).toBeInstanceOf(Circle);
+    expect(clonedRectangle).toBeInstanceOf(Rectangle);
+    expect(clonedCircle).not.toBe(Array.from(drawing.shapes)[0]);
+    expect(instanceToPlain(clone)).toEqual({
+      shapes: [
+        { kind: 'circle', radius: 3 },
+        { kind: 'rectangle', width: 5 },
+      ],
+    });
+
     expect(instanceToPlain(drawing)).toEqual({
       shapes: [
         { kind: 'circle', radius: 3 },
