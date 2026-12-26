@@ -158,6 +158,7 @@ export class MetadataStorage {
     this._typeMetadatas.clear();
     this._exposeMetadatas.clear();
     this._excludeMetadatas.clear();
+    this._transformMetadatas.clear();
     this._ancestorsMap.clear();
   }
 
