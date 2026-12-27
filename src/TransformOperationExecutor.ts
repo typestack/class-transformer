@@ -128,7 +128,7 @@ export class TransformOperationExecutor {
       // Note: We should not enter this, as promise has been handled above
       // This option simply returns the Promise preventing a JS error from happening and should be an inaccessible path.
       return value; // skip promise transformation
-    } else if (typeof value === 'object' && value !== null) {
+    } else if (value !== null && typeof value === 'object' && typeof value[Symbol.toStringTag] === 'string' && value[Symbol.toStringTag].startsWith('Temporal.')) { return value; } else if (typeof value === 'object' && value !== null) {
       // try to guess the type
       if (!targetType && value.constructor !== Object /* && TransformationType === TransformationType.CLASS_TO_PLAIN*/)
         if (!Array.isArray(value) && value.constructor === Array) {
